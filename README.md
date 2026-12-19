@@ -11,7 +11,7 @@
 </div>
 
 <!-- Replace #live-demo below with the public app URL once it is available. -->
-[demo]: #live-demo
+[demo]: [#live-demo](https://documind-g94v.onrender.com/)
 
 DocuMind is a **retrieval-augmented generation (RAG)** assistant built with Python and Flask. It finds relevant passages, proposes a short answer, and checks whether the answer appears in the source. Each supported answer includes the filename and either a PDF page number or a text paragraph number.
 
