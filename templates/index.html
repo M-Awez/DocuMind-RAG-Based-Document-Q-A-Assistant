@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocuMind · Document Q&amp;A</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="main-container">
+  <header class="header">
+    <div class="identity">
+      <svg viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#85efde"/>
+        <path d="M10 13q7-2 14 3 7-5 14-3v21q-7-2-14 3-7-5-14-3zM24 16v21" stroke="#102e45" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M15 20l4 1m-4 5 4 1m10-6 4-1m-4 7 4-1" stroke="#102e45" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div><h1>DocuMind</h1><p>Document Q&amp;A assistant</p></div>
+    </div>
+    <div class="status"><i></i>{{ 'Keyword search' if provider=='local' else provider|capitalize ~ ' API' }}</div>
+  </header>
+
+  <section class="stats" aria-label="Library overview">
+    {% for count, label in [(documents|length,'Documents'), (pages,'PDF pages with text'), (text_files,'Text files'), (passages,'Searchable passages')] %}
+      <div class="stat-card"><strong>{{ count }}</strong><span>{{ label }}</span></div>
+    {% endfor %}
+  </section>
+
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  {% if provider != 'local' %}
+    <p class="notice">Your question and up to three passages can be sent to {{ provider|capitalize }}.</p>
+  {% endif %}
+
+  <div class="toolbar">
+    <h2 id="choose">Choose a document</h2>
+    {% if session.get('library') %}
+    <form method="post" style="margin-left:auto">
+      <button class="upload" type="submit" name="action" value="clear" style="background:transparent">Clear uploads</button>
+    </form>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" id="upload">
+      <input type="hidden" name="action" value="upload">
+      <input class="hidden" id="files" type="file" name="documents" accept=".pdf,.txt" multiple required>
+      <label class="upload" for="files"><span aria-hidden="true">＋</span> Add files</label>
+      <noscript><button type="submit">Upload</button></noscript>
+    </form>
+  </div>
+
+  <form method="post" id="ask">
+    <div class="document-grid" role="radiogroup" aria-labelledby="choose">
+      {% for name in [''] + documents %}
+      <label class="doc-card">
+        <input type="radio" name="document" value="{{ name }}" {% if name==selected %}checked{% endif %}>
+        <span class="doc-type {{ 'all' if not name else name.rsplit('.',1)[-1]|lower }}">
+          {{ name.rsplit('.',1)[-1]|upper if name else 'ALL' }}
+        </span>
+        <span class="file" title="{{ name }}">{{ name.rsplit('.',1)[0]|replace('_',' ') if name else 'All documents' }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="help">Temporary demo · Up to five PDF or TXT files, 5 MB per upload request. Use non-sensitive files. Sessions expire after 30 minutes of inactivity or a restart.</p>
+
+    <section class="question-box">
+      <label for="question">Ask a question</label>
+      <textarea id="question" name="question" rows="2" maxlength="300" required
+        placeholder="What would you like to know?">{{ question }}</textarea>
+      <div class="actions">
+        <button type="button" class="suggestion" id="suggest" hidden></button>
+        <button type="submit" class="primary" {% if not documents %}disabled{% endif %}>
+          Ask DocuMind <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+  </form>
+
+  {% if result %}
+  <section class="response-card" id="answer" aria-live="polite">
+    {% if result.section %}
+    <div class="result-label">{{ result.section }}</div>
+    <p class="section-text">{{ result.answer }}</p>
+    <p class="source">{{ result.file }} &nbsp;·&nbsp; {{ result.location }}</p>
+    {% else %}
+    <div class="result-label">{{ ('Matching passage' if provider=='local' else 'Answer') if result.file else 'No supported answer' }}</div>
+    <h2>{{ result.answer }}</h2>
+    {% if result.file %}
+      <p class="source">{{ result.file }} &nbsp;·&nbsp; {{ result.location }}</p>
+      {% if provider!='local' %}<blockquote>{{ result.evidence }}</blockquote>{% endif %}
+    {% else %}
+      <p>Try a more specific question or select all documents.</p>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+  <footer>Check the quoted text before relying on an answer.</footer>
+</main>
+<script>
+  const ask = document.querySelector('#ask');
+  const upload = document.querySelector('#upload');
+  const suggestion = document.querySelector('#suggest');
+  const question = document.querySelector('#question');
+  const examples = {
+    'Internship_Handbook.pdf':'How long is the internship?',
+    'Campus_Shuttle.txt':'Where does the campus shuttle leave from?',
+    'Cafeteria_Menu.txt':'What is the price of a lunch coupon?',
+    'Design_Studio.txt':'Where is the design studio?',
+    'Expense_Policy.txt':'What is the expense form code?',
+    'Mentor_Hours.txt':'When are mentor meetings?',
+    'Workshop_List.txt':'Where is the SQL workshop held?'
+  };
+  function refreshExample() {
+    const name = ask.querySelector('input:checked')?.value;
+    const item = name || (ask.querySelector('input[value="Internship_Handbook.pdf"]') ? 'Internship_Handbook.pdf' : '');
+    suggestion.dataset.question = examples[item] || '';
+    suggestion.hidden = !examples[item];
+    suggestion.textContent = examples[item] ? 'Try “' + examples[item] + '”' : '';
+  }
+  function clearResult() {
+    const result = document.querySelector('#answer');
+    if (result) result.hidden = true;
+  }
+  refreshExample();
+  suggestion.onclick = () => {
+    question.value = suggestion.dataset.question;
+    clearResult();
+    question.focus();
+  };
+  question.oninput = clearResult;
+  ask.querySelector('.document-grid').onchange = () => { refreshExample(); clearResult(); };
+  document.querySelector('#files').onchange = event => {
+    if (event.target.files.length) upload.requestSubmit();
+  };
+  upload.onsubmit = () => { document.querySelector('.upload').textContent = 'Indexing…'; };
+  ask.onsubmit = () => {
+    const button = ask.querySelector('.primary');
+    button.disabled = true;
+    button.textContent = 'Searching…';
+  };
+  document.querySelector('#answer')?.scrollIntoView({block:'nearest'});
+</script>
+</body>
+</html>
