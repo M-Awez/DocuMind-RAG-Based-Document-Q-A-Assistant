@@ -185,4 +185,12 @@ Keep `.env`, `data/`, `db/`, `logs/` and virtual environments out of version con
 
 ---
 
-**Built by [Mohammed Awez](https://github.com/M-Awez)** · [GitHub repository](https://github.com/M-Awez/DocuMind-RAG-Based-Document-Q-A-Assistant) · [Live demo][demo] · [Back to top](#documind)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/mohammed-awez-/)
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/M-Awez)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-00C853?style=for-the-badge&logo=render&logoColor=white)](https://cyberbullying-detection-6l5a.onrender.com/)
+
+- 💼 [LinkedIn Profile](https://www.linkedin.com/in/mohammed-awez-/)
+- 🐙 [GitHub Profile](https://github.com/M-Awez)
+- 🚀 [Live Project](https://cyberbullying-detection-6l5a.onrender.com/)
+
+**Built by Mohammed Awez** · [GitHub repository](https://github.com/M-Awez/DocuMind-RAG-Based-Document-Q-A-Assistant) · [Live demo][demo] · [Back to top](#documind)
